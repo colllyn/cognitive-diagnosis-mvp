@@ -1,0 +1,44 @@
+.wrapper {
+  position: relative;
+  width: 240px;
+  height: 40px;
+}
+
+.select {
+  width: 100%;
+  height: 100%;
+  padding: 0 36px 0 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  color: #1E293B;
+  cursor: pointer;
+  outline: none;
+
+  /* ChevronDown 图标：16px，颜色 #64748B */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+/* 占位符颜色：#94A3B8 */
+.select option:disabled,
+.select .placeholder {
+  color: #94A3B8;
+}
+
+/* Hover 状态：边框变为 #CBD5E1 */
+.select:hover {
+  border-color: #CBD5E1;
+}
+
+/* Focus 状态：主色边框 + 柔和光晕 */
+.select:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}

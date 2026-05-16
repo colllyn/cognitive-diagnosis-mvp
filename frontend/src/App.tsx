@@ -1,122 +1,95 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState, useEffect } from "react";
+import StudentSelector from "./components/StudentSelector";
+import RadarChart from "./components/RadarChart";
+import KnowledgeGraph from "./components/KnowledgeGraph";
+import AdviceCard from "./components/AdviceCard";
+import { getStudents, getDiagnose, getAdvice } from "./api/client";
+import type { StudentOut, DiagnoseOut } from "./types";
+import styles from "./App.module.css";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [students, setStudents] = useState<StudentOut[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [diagnose, setDiagnose] = useState<DiagnoseOut | null>(null);
+  const [advice, setAdvice] = useState<string | null>(null);
+  const [loadingDiagnose, setLoadingDiagnose] = useState(false);
+  const [loadingAdvice, setLoadingAdvice] = useState(false);
+
+  useEffect(() => {
+    getStudents()
+      .then((data) => setStudents(data.students))
+      .catch((err) => {
+        alert("加载学生列表失败");
+        console.error(err);
+      });
+  }, []);
+
+  const handleSelectStudent = (id: number) => {
+    setSelectedId(id);
+    setDiagnose(null);
+    setAdvice(null);
+    setLoadingDiagnose(true);
+    setLoadingAdvice(true);
+
+    getDiagnose(id)
+      .then((data) => {
+        setDiagnose(data);
+        setLoadingDiagnose(false);
+      })
+      .catch((err) => {
+        alert("诊断数据加载失败");
+        setLoadingDiagnose(false);
+        console.error(err);
+      });
+
+    getAdvice(id)
+      .then((data) => {
+        setAdvice(data.advice);
+        setLoadingAdvice(false);
+      })
+      .catch((err) => {
+        alert("建议加载失败");
+        setLoadingAdvice(false);
+        console.error(err);
+      });
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className={styles.page}>
+      <div className={styles.container}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>智能化认知诊断</h1>
+          <StudentSelector
+            students={students}
+            selectedId={selectedId}
+            onChange={handleSelectStudent}
+          />
+        </header>
 
-      <div className="ticks"></div>
+        <main className={styles.main}>
+          <div className={styles.card}>
+            <h2 className={styles.cardTitle}>认知雷达图</h2>
+            <div className={styles.chartWrapper}>
+              <RadarChart mastery={diagnose?.mastery ?? []} />
+            </div>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <div className={styles.card}>
+            <h2 className={styles.cardTitle}>知识图谱</h2>
+            <div className={styles.chartWrapper}>
+              <KnowledgeGraph
+                graph={diagnose?.graph ?? { nodes: [], edges: [] }}
+              />
+            </div>
+          </div>
+        </main>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className={styles.bottom}>
+          <AdviceCard advice={advice} loading={loadingAdvice} />
+        </div>
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;
