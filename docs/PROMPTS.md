@@ -226,7 +226,240 @@
 
 ---
 
-## 阶段总结
+## Step 2.1 — DDD 阶段:视觉设计稿(docs/DESIGN.md)
+
+**阶段**:DDD(设计驱动开发)
+
+**意图**:在写任何 React 代码之前，先产出可落地的视觉设计稿（配色、布局、组件规范、交互流程），确保前端实现有明确依据，避免编码阶段的"临场发挥"导致视觉不统一。
+
+**Prompt 原文**:
+> 请扮演 UIUXProMax(资深 UI/UX 设计师),为"智能化认知诊断系统"生成视觉设计稿,写入 docs/DESIGN.md。
+>
+> 【需要包含的章节】:
+>
+> ## 1. 设计语言与风格定位
+> - 教育科技产品,要专业、清晰、不花哨
+> - 给出 1 句话风格定位
+>
+> ## 2. 配色方案
+> - 主色(品牌色):__(给出 hex 值 + 用途)
+> - 辅助色:__
+> - 中性色(背景、文字、边框)
+> - 语义色(掌握度高/中/低 → 用绿/黄/红 渐变)
+> - 用表格列出所有颜色变量
+>
+> ## 3. 字体与排版
+> - 字体族(中英文)
+> - 字号层级(H1/H2/正文/辅助文字)
+> - 行高、字重规范
+>
+> ## 4. 布局系统
+> - 整体布局用 ASCII 图或 Mermaid 画出来,标注尺寸
+> - 网格、间距规范(8px 基线网格)
+>
+> ## 5. 组件设计规范
+> 逐个描述以下组件的视觉与交互:
+> - StudentSelector(学生下拉选择器):样式、状态(默认/hover/打开)
+> - RadarChart(认知雷达图):5 轴,值域 [0, 1],配色,提示框
+> - KnowledgeGraph(知识图谱):节点样式(圆形,按掌握度着色),边样式(箭头),布局算法(force / dagre)
+> - AdviceCard(AI 建议卡片):标题、内容区、加载状态、空状态
+> - LoadingState 和 ErrorState:统一的加载和错误展示
+>
+> ## 6. 交互流程图
+> 用 Mermaid flowchart 画出:
+> 打开页面 → 加载学生列表 → 选择学生 → 加载诊断数据 → 渲染雷达图 + 图谱 → 加载 AI 建议
+>
+> ## 7. 响应式策略
+> 桌面优先,最小宽度 1280px(MVP 不做移动端适配)
+>
+> 【输出要求】:
+> - 只输出 docs/DESIGN.md
+> - 用 Markdown + Mermaid + ASCII 图
+> - 不要写任何代码,这一步纯设计
+> - 配色具体到 hex 值,不要写"蓝色""绿色"这种模糊描述
+
+**遇到的挑战**:AI 输出符合预期,无需纠偏。
+
+**纠偏方式**:无。
+
+---
+
+## Step 2.2 — DDD 阶段:mock 数据 + API 客户端
+
+**阶段**:DDD(设计驱动开发)
+
+**意图**:在后端 API 尚未实现时，先构建前端的数据层（mock 数据 + 带切换开关的 API 客户端），使前端组件可以独立开发与调试，实现前后端解耦并行推进。
+
+**Prompt 原文**:
+> 基于 docs/API.md 和 frontend/src/types.ts,生成两个文件:
+>
+> 1. frontend/src/mocks/mockData.ts
+>    - 导出 mockStudents:10 个学生(与 backend/seed.py 中的数据保持一致,可以简化为占位姓名)
+>    - 导出 mockDiagnose(studentId):返回模拟的 DiagnoseOut 数据
+>      * 3 类学生(优秀/中等/薄弱)的掌握概率要明显不同
+>      * 优秀学生:5 个知识点概率均在 0.7-0.95
+>      * 中等学生:在 0.4-0.7
+>      * 薄弱学生:在 0.1-0.4
+>    - 导出 mockAdvice(studentId):返回模拟的 AdviceOut 数据,根据学生水平给不同建议文案
+>
+> 2. frontend/src/api/client.ts
+>    - 用 axios 封装三个 API 调用:getStudents, getDiagnose, getAdvice
+>    - 增加一个开关:USE_MOCK = true 时返回 mock 数据,false 时调真实后端
+>    - 真实后端的 baseURL 配置为 http://localhost:8000
+>    - 返回类型严格按 frontend/src/types.ts
+>
+> 【约束】:
+> - 不要写 React 组件,这一步只准备数据层
+> - 不要修改 types.ts
+
+**遇到的挑战**:AI 输出符合预期,无需纠偏。
+
+**纠偏方式**:无。
+
+---
+
+## Step 2.3 — DDD 阶段:React 组件实现(逐组件生成)
+
+**阶段**:DDD(设计驱动开发)
+
+**意图**:严格按 DESIGN.md 的视觉规范，逐个实现前端组件（Selector → RadarChart → KnowledgeGraph → AdviceCard → App 整合），保证每个组件的样式、配色、交互都与设计稿一致。
+
+**Prompt 原文**:
+> 严格按照 docs/DESIGN.md 中"StudentSelector"小节的设计规范,生成:
+> frontend/src/components/StudentSelector.tsx
+> 要求:
+> 1. Props:students: StudentOut[], selectedId: number | null, onChange: (id: number) => void
+> 2. 使用原生 <select> 元素(MVP 阶段不引入 UI 库)
+> 3. 样式:用 CSS Module(StudentSelector.module.css)
+> 4. 配色严格按 DESIGN.md 的配色方案
+> 5. 默认值显示"请选择学生"
+> 6. 包含 default / hover / focus 三个状态的样式
+> 不要生成其他组件。
+
+> 严格按照 docs/DESIGN.md 中"RadarChart"小节的设计规范,生成:
+> frontend/src/components/RadarChart.tsx
+> 要求:
+> 1. 使用 echarts-for-react 封装
+> 2. Props:mastery: MasteryItem[]
+> 3. 5 个知识点作为雷达图的 5 个维度
+> 4. 值域 [0, 1],分 5 档(0.2 / 0.4 / 0.6 / 0.8 / 1.0)
+> 5. 区域填充色用主色(从 DESIGN.md 取),透明度 0.4
+> 6. 各点的 tooltip 显示:"知识点名称:概率值"
+> 7. 宽高自适应父容器
+> 8. 加载态:如果 mastery 为空数组,显示骨架占位
+> 不要生成其他组件。
+
+> 严格按照 docs/DESIGN.md 中"KnowledgeGraph"小节的设计规范,生成:
+> frontend/src/components/KnowledgeGraph.tsx
+> 要求:
+> 1. 使用 echarts-for-react,采用 ECharts 的 graph 类型
+> 2. Props:graph: GraphData(包含 nodes 和 edges)
+> 3. 节点:
+>    - 圆形,直径 60px
+>    - 颜色按 node.probability 着色:≥0.7 绿色,0.4-0.7 黄色,<0.4 红色(具体 hex 从 DESIGN.md 取)
+>    - 节点上显示知识点名称
+> 4. 边:
+>    - 有向箭头(从 source 指向 target)
+>    - 灰色细线
+> 5. 布局:layout: 'force',或者 'circular'(选一个简单稳定的)
+> 6. tooltip 显示节点名称 + 概率
+> 7. 宽高自适应父容器
+> 不要生成其他组件。
+
+> 严格按照 docs/DESIGN.md 中"AdviceCard"小节的设计规范,生成:
+> frontend/src/components/AdviceCard.tsx
+> 要求:
+> 1. Props:advice: string | null, loading: boolean
+> 2. 三种状态:
+>    - loading=true:显示骨架屏
+>    - advice 为 null:显示"请先选择学生"占位
+>    - 有内容:显示 AI 图标 + 标题"AI 学习建议" + advice 文本
+> 3. 卡片样式:圆角 12px,浅色背景,内边距 24px(从 DESIGN.md 取)
+> 4. 文本预留多行展示
+> 不要生成其他组件。
+
+> 整合所有组件到 frontend/src/App.tsx,按 docs/DESIGN.md 的布局组装:
+> 1. 顶部:标题"智能化认知诊断" + StudentSelector
+> 2. 主区域:左右两栏,左 RadarChart,右 KnowledgeGraph(各占 50%)
+> 3. 底部:AdviceCard 占满宽度
+> 数据流:
+> - useEffect 首次加载时调 client.getStudents(),存到 state
+> - 用户选择学生 → 触发两个并行请求:client.getDiagnose(id) 和 client.getAdvice(id)
+> - 加载状态用各组件自己的 loading 态
+> - 错误用 alert 简单提示即可(MVP)
+> 样式:
+> - 全局样式写在 App.module.css
+> - 严格按 DESIGN.md 的网格、间距、配色
+> 【约束】:
+> - 不要引入路由库
+> - 不要引入状态管理库,用 useState 即可
+> - 保持 USE_MOCK = true(后端还没接)
+
+**遇到的挑战**:AI 在生成 `client.ts` 时引用了 `axios`，在生成 `KnowledgeGraph.tsx` 和 `RadarChart.tsx` 时引用了 `echarts-for-react`，但在输出代码**之前未主动检查前端依赖清单**，也未在交付时明确告知用户需要安装这些 npm 包及其间接依赖（如 `tslib`）。
+
+当用户随后运行 `npm run dev` 启动 Vite 时，构建系统连续抛出以下错误：
+- `Failed to resolve import 'axios'`
+- `Failed to resolve import 'tslib'`
+
+虽然这些属于常见的前端依赖，但 AI 在 SDD/DDD 阶段的 Prompt 纪律中**没有要求列出依赖清单**这一环节，导致前端在首次启动时即中断。
+
+**纠偏方式**:用户手动修复：
+1. `cd frontend && npm install axios tslib`
+2. 清理 Vite 缓存 `rm -rf node_modules/.vite`
+3. 重新启动开发服务器
+
+**教训**:后续涉及引入新 npm 包的 Prompt，必须明确要求 AI 在输出代码前**列出完整依赖清单（含 peer dependencies）**，并给出安装命令，避免"代码写完了但跑不起来"的断点。
+
+---
+
+## Step 2.4 — DDD 阶段:统一配色纠偏(雷达图标签 + 图谱节点按掌握度着色)
+
+**阶段**:DDD(设计驱动开发)
+
+**意图**:在组件初版完成后，通过视觉走查发现跨组件的视觉语言不一致问题（雷达图轴标签未按掌握度着色），通过提取公共函数统一配色规则，确保同一数据在不同图表中以一致的语义色呈现。
+
+**Prompt 原文**:
+> 请优化 frontend/src/components/RadarChart.tsx,让 5 个知识点的轴标签颜色与 KnowledgeGraph 中节点颜色保持一致(同一着色规则,使用同样的 getNodeColor 阈值)。
+>
+> 具体做法:
+> 1. 从 KnowledgeGraph 组件中提取 getNodeColor 函数到一个公共文件 frontend/src/utils/colorByMastery.ts,然后两个组件共用
+> 2. 在 RadarChart 的 ECharts radar.indicator 配置中,为每个 indicator 单独设置 axisLabel.color(或者用 nameTextStyle 配合 axisName.rich 实现)
+> 3. 高掌握度 → 绿色文字,中等 → 橙色,低 → 红色
+>
+> 约束:
+> - 不改变现有雷达图的形状、填充色、tooltip
+> - 提取的 colorByMastery.ts 中导出 getNodeColor 和 getMasteryLevel 两个函数
+> - 修改 KnowledgeGraph 改成 import 这个公共函数,不要重复实现
+
+**遇到的挑战**:第一轮生成的 `RadarChart.tsx` 中，雷达图 5 个轴标签统一显示为默认灰色（`#64748B`），而右侧 `KnowledgeGraph` 的节点已按 DESIGN.md 的语义色规则（≥0.7 绿、0.4–0.7 琥珀、<0.4 红）着色。两个图表并排展示时，左侧轴标签与右侧节点颜色没有视觉关联，看起来像是两个独立的系统，违背了设计稿中"统一的语义色语言"要求。
+
+**纠偏方式**:用户通过追加 Prompt 明确要求纠偏：
+1. **引用权威来源**：要求 AI 以 `docs/DESIGN.md` 中"语义色:掌握度高/中/低 → 用绿/黄/红"的约定作为强制规范；
+2. **明确映射规则**：要求雷达图轴标签也必须按 `probability` 阈值着色（≥0.7 → `#10B981`、0.4–0.7 → `#F59E0B`、<0.4 → `#EF4444`）；
+3. **提取公共函数**：要求将着色逻辑提取到 `frontend/src/utils/colorByMastery.ts`，避免 `RadarChart` 与 `KnowledgeGraph` 重复实现同一规则，确保后续维护时只需改一处。
+
+AI 按此要求修改后，切换学生时雷达图轴标签与知识图谱节点颜色同步变化，视觉语言统一。
+
+---
+
+## DDD 阶段总结
+
+DDD 阶段共使用 **4 段核心 Prompt**，产出物如下：
+
+| 步骤 | 产出文件 | 说明 |
+|------|---------|------|
+| 2.1 | `docs/DESIGN.md` | UI/UX 视觉设计稿（配色、布局、组件规范、交互流程） |
+| 2.2 | `frontend/src/mocks/mockData.ts` + `frontend/src/api/client.ts` | Mock 数据与带切换开关的 API 客户端 |
+| 2.3 | `frontend/src/components/` 下 4 个组件 + `App.tsx` | StudentSelector、RadarChart、KnowledgeGraph、AdviceCard、主页面整合 |
+| 2.4 | `frontend/src/utils/colorByMastery.ts` + 更新 2 个组件 | 统一配色公共函数，雷达图轴标签与知识图谱节点视觉对齐 |
+
+**纠偏回顾**：
+- **2.3（组件实现）** 暴露了"代码与依赖脱节"的典型工程问题：AI 输出代码时未同步声明所需 npm 包，导致 Vite 启动失败。修复后总结出**"依赖清单必须随代码一起交付"**的 Prompt 纪律。
+- **2.4（统一配色）** 是设计稿落地后的视觉走查纠偏：跨组件的语义色规则未自动对齐，需要通过**提取公共函数 + 明确引用设计稿权威来源**的方式拉回正轨。
+
+---
+
+## SDD 阶段总结（归档）
 
 SDD 阶段共使用 **5 段核心 Prompt**，产出物如下：
 
