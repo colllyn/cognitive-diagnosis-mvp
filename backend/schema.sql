@@ -20,6 +20,7 @@ CREATE TABLE questions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     stem TEXT NOT NULL,
     correct_answer VARCHAR NOT NULL,
+    difficulty VARCHAR NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
