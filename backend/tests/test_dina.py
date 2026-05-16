@@ -7,7 +7,7 @@ TDD 红灯阶段：DINA 算法测试用例
 
 import pytest
 import numpy as np
-from backend.algo.dina import (
+from algo.dina import (
     eta,
     observation_prob,
     estimate_mastery,
