@@ -2,7 +2,7 @@ import axios from "axios";
 import type { StudentListOut, DiagnoseOut, AdviceOut } from "../types";
 import { mockStudents, mockDiagnose, mockAdvice } from "../mocks/mockData";
 
-const USE_MOCK = true;
+const USE_MOCK = false;
 const baseURL = "http://localhost:8000";
 
 const api = axios.create({
