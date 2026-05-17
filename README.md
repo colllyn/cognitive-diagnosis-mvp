@@ -18,8 +18,8 @@
 ```
 .
 ├── backend/
-│   ├── algo/              # 算法模块 (待实现)
-│   ├── tests/             # 测试 (待实现)
+│   ├── algo/              # DINA 算法模块
+│   ├── tests/             # pytest 测试 (20 测试全过)
 │   ├── models.py          # Pydantic 共享类型
 │   ├── schema.sql         # SQLite 数据库 Schema
 │   └── seed.py            # 种子数据脚本
@@ -30,8 +30,8 @@
 │   ├── PRD.md             # 产品需求文档
 │   ├── ER.md              # 数据库 ER 图
 │   ├── API.md             # REST API 契约 (OpenAPI)
-│   ├── ALGO.md            # 算法说明 (预留)
-│   └── PROMPTS.md         # LLM Prompt 模板 (预留)
+│   ├── ALGO.md            # DINA 算法文档 + MVP 已知限制
+│   └── PROMPTS.md         # SDD / DDD / TDD 阶段 Prompt 记录与纠偏复盘
 └── README.md
 ```
 
@@ -50,26 +50,48 @@
 |------|------|------|
 | **SDD** | ✅ 已完成 | 契约已定义：PRD / ER / Schema / API / 类型 |
 | **DDD** | ✅ 已完成 | 前端组件已完成（基于 mock 数据） |
-| **TDD** | ⏳ 待开始 | DINA 算法实现 |
-| **E2E** | ⏳ 待开始 | 集成测试 |
+| **TDD** | ✅ 已完成 | DINA 算法 + FastAPI 后端 + Kimi LLM（20 测试全过） |
+| **E2E** | ⏳ 待开始 | 端到端测试 + 完整工作流文档 |
 
 ---
 
 ## 快速开始
 
-### 生成种子数据
+### 1. 生成种子数据
 
 ```bash
-python backend/seed.py
+cd backend
+python seed.py
 ```
 
 输出示例：
 
 ```
-✅ 种子数据已写入。学生=10, 知识点=5, 题目=20, Q矩阵=28 条, X矩阵=200 条
+[OK] 种子数据已写入。学生=10, 知识点=5, 题目=20, Q矩阵=36 条, X矩阵=200 条
 ```
 
-### 启动前端
+### 2. 启动后端
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1   # Windows
+pip install -r requirements.txt
+python seed.py               # 初始化数据（如尚未生成）
+uvicorn main:app --reload --port 8000
+```
+
+### 3. 环境变量（可选）
+
+在 `backend/.env` 配置 Kimi API Key，启用 LLM 生成个性化建议：
+
+```bash
+MOONSHOT_API_KEY=your-api-key-here
+```
+
+未配置时自动降级为规则生成。
+
+### 4. 启动前端
 
 ```bash
 cd frontend
@@ -79,18 +101,24 @@ npm run dev
 
 浏览器访问 http://localhost:5173
 
+### 5. 运行测试
+
+```bash
+cd backend && pytest tests/ -v
+```
+
 ---
 
 ## 功能预览
 
 - 优秀学生（学生 1）：节点偏绿
-  ![优秀学生](docs/screenshots/student1.png)
+  ![优秀学生](docs/screenshots/e2e-student-1-real.png)
 
 - 中等学生（学生 6）：节点偏橙
-  ![中等学生](docs/screenshots/student6.png)
+  ![中等学生](docs/screenshots/e2e-student-6-real.png)
 
 - 薄弱学生（学生 10）：节点偏红
-  ![薄弱学生](docs/screenshots/student10.png)
+  ![薄弱学生](docs/screenshots/e2e-student-10-real.png)
 
 ---
 
