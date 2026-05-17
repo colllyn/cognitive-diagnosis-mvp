@@ -49,7 +49,7 @@ cursor.executemany(
 # ---------- 题目 & Q 矩阵 ----------
 # 格式: (题号, 题干, 正确答案, 难度, [考察知识点ID列表])
 questions_data = [
-    # 简单 8 道（每题 1 个知识点）
+    # 简单 8 道（单知识点，多关联 K1、K2）
     (1, "输出 hello world", "A", "easy", [1]),
     (2, "声明并初始化变量", "A", "easy", [1]),
     (3, "变量基本运算", "A", "easy", [1]),
@@ -57,21 +57,21 @@ questions_data = [
     (5, "简单条件分支", "A", "easy", [2]),
     (6, "比较两个数大小", "A", "easy", [2]),
     (7, "for 循环打印 1 到 5", "A", "easy", [3]),
-    (8, "while 循环基础", "A", "easy", [3]),
-    # 中等 8 道（多数 1 个知识点，2 道复合）
-    (9, "多条件分支判断", "A", "medium", [2]),
-    (10, "嵌套条件语句", "A", "medium", [2]),
-    (11, "累加求和", "A", "medium", [3]),
-    (12, "打印乘法表", "A", "medium", [3]),
-    (13, "定义函数", "A", "medium", [4]),
-    (14, "函数参数传递", "A", "medium", [4]),
-    (15, "函数与条件结合", "A", "medium", [2, 4]),
-    (16, "函数与循环结合", "A", "medium", [3, 4]),
-    # 困难 4 道（2 道 2 个知识点，2 道 3 个知识点）
-    (17, "递归计算阶乘", "A", "hard", [4, 5]),
-    (18, "递归斐波那契数列", "A", "hard", [4, 5]),
-    (19, "递归与循环混合", "A", "hard", [3, 4, 5]),
-    (20, "复杂递归问题", "A", "hard", [2, 4, 5]),
+    (8, "定义无参函数", "A", "easy", [4]),
+    # 中等 8 道（双知识点，体现前后序对 K1→K2、K1→K3、K2→K4、K3→K4、K4→K5）
+    (9, "变量在条件中的使用", "A", "medium", [1, 2]),
+    (10, "循环中的变量更新", "A", "medium", [1, 3]),
+    (11, "条件判断与函数结合", "A", "medium", [2, 4]),
+    (12, "函数中的条件嵌套", "A", "medium", [2, 4]),
+    (13, "循环与函数结合", "A", "medium", [3, 4]),
+    (14, "函数中调用循环", "A", "medium", [3, 4]),
+    (15, "递归基础：函数自调用", "A", "medium", [4, 5]),
+    (16, "递归终止条件设计", "A", "medium", [4, 5]),
+    # 困难 4 道（三知识点，综合递归：K2→K4→K5、K3→K4→K5、K1→K3→K4）
+    (17, "递归中的条件与循环", "A", "hard", [2, 4, 5]),
+    (18, "递归计算阶乘", "A", "hard", [3, 4, 5]),
+    (19, "递归与循环混合实现", "A", "hard", [3, 4, 5]),
+    (20, "变量与递归综合", "A", "hard", [1, 3, 4]),
 ]
 
 q_matrix_records = []
@@ -125,4 +125,14 @@ conn.close()
 
 q_count = len(q_matrix_records)
 x_count = len(x_matrix_records)
-print(f"✅ 种子数据已写入。学生=10, 知识点=5, 题目=20, Q矩阵={q_count} 条, X矩阵={x_count} 条")
+print(f"[OK] 种子数据已写入。学生=10, 知识点=5, 题目=20, Q矩阵={q_count} 条, X矩阵={x_count} 条")
+
+# ---------- Q 矩阵统计 ----------
+from collections import Counter
+
+kp_counts = Counter(kpid for _, kpid in q_matrix_records)
+question_kp_counts = Counter(len(kp_ids) for _, _, _, _, kp_ids in questions_data)
+
+print("\n[Q矩阵统计]")
+print("每个 KP 被考察的题目数:", dict(sorted(kp_counts.items())))
+print("题目耦合度分布:", dict(sorted(question_kp_counts.items())))
