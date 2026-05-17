@@ -545,6 +545,138 @@ DDD 阶段共使用 **4 段核心 Prompt**，产出物如下：
 
 ---
 
+## Step 4.4.1 — TDD 阶段:API 集成测试(红灯)
+
+**阶段**:TDD(测试驱动开发)
+
+**意图**:在实现 FastAPI 后端之前，先编写端到端的 API 集成测试，确保接口契约（URL、状态码、响应字段、错误处理）被测试锁定，后续实现有明确目标。
+
+**Prompt 原文**:
+> 【Step 4.4.1 — 编写 FastAPI 集成测试】
+>
+> 请在 backend/tests/test_api.py 中编写 FastAPI 的集成测试，严格按 docs/API.md 的契约。
+>
+> 【期望的 main.py 接口】(测试要按这个调用，但不要实现它)
+> - 文件:backend/main.py
+> - 导出 FastAPI 实例:app = FastAPI(title="Cognitive Diagnosis API")
+> - 三个接口:
+>   - GET /api/students          → StudentListOut
+>   - GET /api/diagnose/{id}     → DiagnoseOut
+>   - GET /api/advice/{id}       → AdviceOut
+> - 错误响应:404 学生不存在 / 500 服务器错误
+>
+> 【测试覆盖矩阵 — 至少 8 个用例】
+> A. /api/students(2 个):返回 10 个学生、字段结构匹配 Pydantic 契约
+> B. /api/diagnose/{id}(4 个):5 个 KP、概率 ∈ [0,1]、知识图谱 5 节点 + ≥5 边、404
+> C. /api/advice/{id}(2 个):advice 为非空字符串、404
+>
+> 【测试代码要求】
+> 1. 用 fastapi.testclient.TestClient
+> 2. from main import app   # main.py 不存在 → 红灯
+> 3. 每个测试函数前用 docstring 写明"测什么"
+> 4. 对响应字段的断言要严格
+> 5. /api/advice 的测试不需要真实调用 LLM，只验证响应结构
+>
+> ⚠️ 严禁创建 backend/main.py!这一步只准写测试。
+
+**遇到的挑战**:AI 在编写测试时默认假设 `fastapi` 和 `httpx` 已安装在当前 Python 环境中，未在 Prompt 中明确要求列出新增依赖。首次运行 `pytest tests/test_api.py -v` 时直接抛出 `ModuleNotFoundError: No module named 'fastapi'`，测试收集阶段即中断。这属于与 Step 2.3（组件实现）类似的"依赖脱节"问题。
+
+**纠偏方式**:工程师手动安装依赖 `pip install fastapi httpx`，再次运行测试后成功进入预期红灯状态（`ModuleNotFoundError: No module named 'main'`）。随后提交测试文件，进入绿灯阶段。
+
+---
+
+## Step 4.4.2 — TDD 阶段:FastAPI 实现(绿灯)
+
+**阶段**:TDD(测试驱动开发)
+
+**意图**:实现 `backend/main.py`，让 Step 4.4.1 的所有红灯测试通过，同时严格符合 `docs/API.md` 的契约和 `backend/models.py` 的 Pydantic 模型。
+
+**Prompt 原文**:
+> 【Step 4.4.2 — 实现 FastAPI 后端，让所有 API 测试通过】
+>
+> 红灯已确认。请实现 backend/main.py，目标让 backend/tests/test_api.py 全过。
+>
+> 【严格纪律】
+> 1. 实现必须严格符合 docs/API.md 契约
+> 2. 数据从 backend/cognitive.db 读取，算法用 backend/algo/dina.py 已有的函数
+> 3. 测试是契约，失败就改实现，不要去改测试
+>
+> 【实现要点】
+> 1. /api/diagnose 的性能:每次请求都跑 estimate_mastery() 是 OK 的(0.13s 而已)，不需要缓存
+> 2. /api/diagnose 的 mastery 顺序:必须按 kp_id 升序返回(K1→K5)
+> 3. /api/diagnose 的 graph:nodes 的 probability 必须与 mastery 数组一致，edges 从 kp_graph 表读
+> 4. 404 处理:学生 ID 不在 students 表 → raise HTTPException(404, "Student not found")
+> 5. CORS 必须配置，允许前端 5173 访问
+> 6. /api/advice 先用规则生成(不调用 LLM)，Step 4.4.3 再接 Kimi
+>
+> 【输出要求】
+> - 只创建 backend/main.py
+> - 不要修改 dina.py / models.py
+> - 写完后告诉我"实现完成，请跑 pytest 验证"
+
+**遇到的挑战**:Prompt 中明确提到"每次请求都跑 estimate_mastery() 是 OK 的(0.13s 而已)，不需要缓存"，这实际上是一个**工程取舍的预判断**。AI 在实现时遵循了这一判断，选择了"按需重算"策略，而非"启动时预计算 + 数据库变更失效"的复杂缓存方案。MVP 阶段学生数固定为 10、知识点固定为 5，计算量极小（O(10×32×20)=6400 次基本运算），按需重算在简洁性和性能之间取得了合理平衡。
+
+**纠偏方式**:无。实现一次性通过 8 个 API 测试，绿灯阶段顺利完成。
+
+**工程取舍记录**:
+- **选项 A（启动时预计算）**:服务启动时调用 `estimate_mastery()` 一次，将 P 矩阵缓存为模块级变量。优点是请求响应更快；缺点是一旦种子数据变更需要重启服务，增加运维复杂度。
+- **选项 B（按需重算，当前选择）**:每个请求独立调用 `estimate_mastery()`。优点是代码简洁、无状态、数据一致性天然保证；缺点是重复计算。在 MVP 数据规模下，单次计算 < 1ms，重复 10 次也 < 10ms，完全在可接受范围。
+- **结论**:MVP 阶段选择 B，后续若数据规模扩大（I > 1000）再考虑缓存或持久化诊断结果。
+
+---
+
+## Step 4.4.3 — TDD 阶段:Kimi LLM 接入 + 降级处理
+
+**阶段**:TDD(测试驱动开发)
+
+**意图**:将 `/api/advice/{student_id}` 从规则生成升级为调用 Kimi LLM 生成个性化学习建议，同时确保系统在 API Key 缺失、网络故障或超时等异常场景下能**优雅降级**，不因为外部依赖故障而 500。
+
+**Prompt 原文**:
+> 【Step 4.4.3 — 接入 Kimi LLM 生成个性化学习建议】
+>
+> 请改造 backend/main.py 的 /api/advice/{student_id} 接口，从规则生成改为调用 Kimi LLM。
+>
+> 【Kimi API 调用方式】
+> Kimi(Moonshot)兼容 OpenAI SDK:
+> ```python
+> from openai import OpenAI
+> client = OpenAI(api_key=os.getenv("MOONSHOT_API_KEY"), base_url="https://api.moonshot.cn/v1")
+> ```
+>
+> 【Prompt 工程】
+> System Prompt:"你是一位经验丰富的编程教学辅导老师..."
+> User Prompt 动态拼装学生姓名、诊断结果(带高/中/低分档)、知识图谱前序依赖
+>
+> 【健壮性要求】
+> 1. 如果 MOONSHOT_API_KEY 没配置，降级到原来的规则生成(不要 500)
+> 2. 如果 Kimi API 调用失败/超时(>10s)，降级到规则生成
+> 3. 用 try/except 包住 LLM 调用，失败时记录日志但不抛错
+> 4. 拼 Prompt 时，把"高/中/低"分档信息明确告诉 LLM
+>
+> 【测试影响】
+> 1. 修改测试:用环境变量 ADVICE_USE_LLM=false 让测试跑规则版本
+> 2. 加一个新测试 test_get_advice_falls_back_when_no_api_key
+>    (临时清空 MOONSHOT_API_KEY → 应返回规则版本的建议)
+>
+> 【输出要求】
+> 1. 只修改 backend/main.py 的 advice 函数 + 添加 LLM 客户端初始化
+> 2. 修改 backend/tests/test_api.py 以适配 LLM 测试隔离
+> 3. 不要碰 dina.py / models.py
+
+**遇到的挑战**:AI 的第一版实现（假设无 Prompt 中的健壮性要求）**默认会走"快乐路径"**：直接初始化 OpenAI 客户端、调用 LLM、返回结果。如果 `MOONSHOT_API_KEY` 未配置，客户端初始化或 API 调用会抛出异常，直接导致 **HTTP 500**。这是 AI 生成代码的典型特征——在 Prompt 未明确要求异常处理时，AI 倾向于省略降级逻辑，只输出"理想情况下的代码"。
+
+**纠偏方式**:工程师在 Prompt 中**前置式地要求了四重健壮性保障**：
+1. **无 Key 降级**:`MOONSHOT_API_KEY` 未配置时自动走规则分支
+2. **调用失败降级**:`try/except` 包裹 LLM 调用，异常时返回 `None` 触发规则分支
+3. **超时保护**:`timeout=10` 防止长挂
+4. **日志记录**:异常时 `logger.warning` 而非抛错
+
+此外，通过 `ADVICE_USE_LLM=false` 环境变量实现**测试隔离**，确保 pytest 在 CI 环境中不依赖外部 LLM 服务也能稳定通过。
+
+**教训**:AI 写"快乐路径"代码非常顺畅，但**异常路径（降级、超时、无 Key、网络故障）必须由工程师在 Prompt 中主动要求**。如果 Prompt 只描述"接入 LLM"而不描述"失败了怎么办"，AI 几乎必然输出一个强依赖外部服务的脆弱实现。这一模式在 Step 2.3（依赖声明遗漏）和本步中反复出现，印证了**"工程师必须主动为异常路径发声"**的协同纪律。
+
+---
+
 ## SDD 阶段总结（归档）
 
 SDD 阶段共使用 **5 段核心 Prompt**，产出物如下：
