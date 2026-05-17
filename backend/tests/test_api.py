@@ -5,9 +5,14 @@ TDD 红灯阶段：FastAPI 集成测试
 所有测试预期因导入失败或接口不存在而失败（红灯），驱动后续实现。
 """
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from main import app
+
+# 测试期间禁用 LLM 调用，确保使用规则生成（快速、稳定、可复现）
+os.environ["ADVICE_USE_LLM"] = "false"
 
 client = TestClient(app)
 
@@ -124,3 +129,17 @@ class TestGetAdvice:
         assert response.status_code == 404
         data = response.json()
         assert "detail" in data
+
+    def test_get_advice_falls_back_when_no_api_key(self, monkeypatch):
+        """当 MOONSHOT_API_KEY 未配置时，应降级到规则生成建议。"""
+        monkeypatch.delenv("MOONSHOT_API_KEY", raising=False)
+        # 同时确保 ADVICE_USE_LLM 为 true，让代码尝试走 LLM 分支
+        monkeypatch.setenv("ADVICE_USE_LLM", "true")
+        response = client.get("/api/advice/1")
+        assert response.status_code == 200
+        data = response.json()
+        assert "student_id" in data
+        assert "advice" in data
+        assert data["student_id"] == 1
+        assert isinstance(data["advice"], str)
+        assert len(data["advice"]) > 10
